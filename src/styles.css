@@ -1108,3 +1108,39 @@ input[type="range"]::-webkit-slider-thumb {
 .app-shell.ui-hidden .stage-label {
   bottom: 80px; /* slides down dynamically to occupy a balanced lower-center when controls fade out */
 }
+
+/* Live Online Users Presence Styling */
+.brand .live-users-pill {
+  display: flex !important;
+  align-items: center;
+  gap: 4px;
+  background: rgba(92, 255, 157, 0.08);
+  border: 1px solid rgba(92, 255, 157, 0.15);
+  border-radius: 99px;
+  padding: 3px 6px;
+  margin-left: 8px;
+}
+
+.brand .live-users-pill span:last-child {
+  font-size: 7px;
+  color: #5cff9d;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  line-height: 1;
+}
+
+.pulse-dot {
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: #5cff9d;
+  box-shadow: 0 0 6px #5cff9d;
+  animation: pulse-glow 2s infinite;
+  display: inline-block;
+}
+
+@keyframes pulse-glow {
+  0% { transform: scale(0.9); opacity: 0.6; box-shadow: 0 0 4px #5cff9d; }
+  50% { transform: scale(1.1); opacity: 1; box-shadow: 0 0 10px #5cff9d; }
+  100% { transform: scale(0.9); opacity: 0.6; box-shadow: 0 0 4px #5cff9d; }
+}

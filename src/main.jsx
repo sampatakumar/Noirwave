@@ -1068,6 +1068,8 @@ function App() {
   const [error, setError] = useState("");
   const [userActive, setUserActive] = useState(true);
   const [savedHandle, setSavedHandle] = useState(null);
+  const [liveUsers, setLiveUsers] = useState(1);
+  const sessionId = useMemo(() => Math.random().toString(36).substring(2, 9), []);
 
   const currentSong = useMemo(
     () => songs.find((song) => song.id === currentId) || null,
@@ -1537,6 +1539,87 @@ function App() {
   }, []);
 
   useEffect(() => {
+    let socket = null;
+    let heartbeatInterval = null;
+    let pruneInterval = null;
+    let reconnectTimeout = null;
+    const activeUsers = new Map();
+
+    const connect = () => {
+      const url = "wss://demo.piesocket.com/v3/noirwave_presence_v1?api_key=VCXCEJDPAOO8TUMDJZ6CCQCBACGB864A";
+      
+      try {
+        socket = new WebSocket(url);
+
+        socket.onopen = () => {
+          if (socket.readyState === WebSocket.OPEN) {
+            socket.send(JSON.stringify({ type: "heartbeat", id: sessionId }));
+          }
+
+          heartbeatInterval = setInterval(() => {
+            if (socket.readyState === WebSocket.OPEN) {
+              socket.send(JSON.stringify({ type: "heartbeat", id: sessionId }));
+            }
+          }, 8000);
+        };
+
+        socket.onmessage = (event) => {
+          try {
+            const data = JSON.parse(event.data);
+            if (data.type === "heartbeat" && data.id !== sessionId) {
+              activeUsers.set(data.id, Date.now());
+              setLiveUsers(activeUsers.size + 1);
+            }
+          } catch {
+            // Ignore non-JSON messages
+          }
+        };
+
+        socket.onclose = () => {
+          cleanup();
+          reconnectTimeout = setTimeout(connect, 5000);
+        };
+
+        socket.onerror = () => {
+          socket.close();
+        };
+      } catch (err) {
+        reconnectTimeout = setTimeout(connect, 5000);
+      }
+    };
+
+    const cleanup = () => {
+      if (heartbeatInterval) clearInterval(heartbeatInterval);
+      if (reconnectTimeout) clearTimeout(reconnectTimeout);
+    };
+
+    pruneInterval = setInterval(() => {
+      const now = Date.now();
+      let changed = false;
+      for (const [id, lastSeen] of activeUsers.entries()) {
+        if (now - lastSeen > 15000) {
+          activeUsers.delete(id);
+          changed = true;
+        }
+      }
+      if (changed) {
+        setLiveUsers(activeUsers.size + 1);
+      }
+    }, 3000);
+
+    connect();
+
+    return () => {
+      cleanup();
+      if (pruneInterval) clearInterval(pruneInterval);
+      if (socket) {
+        socket.onclose = null;
+        socket.close();
+      }
+    };
+  }, [sessionId]);
+
+  useEffect(() => {
     const handleKeyDown = (e) => {
       if (document.activeElement && (
         document.activeElement.tagName === "INPUT" ||
@@ -1665,6 +1748,10 @@ function App() {
           <div>
             <strong>NOIRWAVE</strong>
             <small>LOCAL AUDIO / VISUAL ENGINE</small>
+          </div>
+          <div className="live-users-pill">
+            <span className="pulse-dot" />
+            <span>{liveUsers} ONLINE</span>
           </div>
         </div>
 
