@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { parseBlob, selectCover } from "music-metadata";
 import "./styles.css";
+import mqtt from "../node_modules/mqtt/dist/mqtt.esm.js";
 
 import song_hindi_1 from "./assets/songs/Hindi/Zara Zara Bahekta Hai - JalRaj - RHTDM - Male Version - Latest Hindi Cover 2020.mp3?url";
 import song_janapada_1 from "./assets/songs/janapada/Kempana Gallada Pori Kannada Janapada Dj songs - Circuit Mix - Dj Sagar Bijapur.mp3?url";
@@ -1539,58 +1540,56 @@ function App() {
   }, []);
 
   useEffect(() => {
-    let socket = null;
+    let client = null;
     let heartbeatInterval = null;
     let pruneInterval = null;
-    let reconnectTimeout = null;
     const activeUsers = new Map();
 
     const connect = () => {
-      const url = "wss://demo.piesocket.com/v3/noirwave_presence_v1?api_key=VCXCEJDPAOO8TUMDJZ6CCQCBACGB864A";
-      
-      try {
-        socket = new WebSocket(url);
+      const brokerUrl = "wss://broker.emqx.io:8084/mqtt";
+      const topic = "noirwave/presence/active_users_v1";
 
-        socket.onopen = () => {
-          if (socket.readyState === WebSocket.OPEN) {
-            socket.send(JSON.stringify({ type: "heartbeat", id: sessionId }));
-          }
+      try {
+        client = mqtt.connect(brokerUrl, {
+          keepalive: 60,
+          reconnectPeriod: 5000,
+        });
+
+        client.on("connect", () => {
+          client.subscribe(topic, (err) => {
+            if (!err) {
+              client.publish(topic, JSON.stringify({ type: "heartbeat", id: sessionId }));
+            }
+          });
 
           heartbeatInterval = setInterval(() => {
-            if (socket.readyState === WebSocket.OPEN) {
-              socket.send(JSON.stringify({ type: "heartbeat", id: sessionId }));
+            if (client.connected) {
+              client.publish(topic, JSON.stringify({ type: "heartbeat", id: sessionId }));
             }
           }, 8000);
-        };
+        });
 
-        socket.onmessage = (event) => {
+        client.on("message", (t, msg) => {
           try {
-            const data = JSON.parse(event.data);
+            const data = JSON.parse(msg.toString());
             if (data.type === "heartbeat" && data.id !== sessionId) {
               activeUsers.set(data.id, Date.now());
               setLiveUsers(activeUsers.size + 1);
             }
           } catch {
-            // Ignore non-JSON messages
+            // Ignore malformed messages
           }
-        };
-
-        socket.onclose = () => {
-          cleanup();
-          reconnectTimeout = setTimeout(connect, 5000);
-        };
-
-        socket.onerror = () => {
-          socket.close();
-        };
+        });
       } catch (err) {
-        reconnectTimeout = setTimeout(connect, 5000);
+        console.warn("MQTT connection error:", err);
       }
     };
 
     const cleanup = () => {
       if (heartbeatInterval) clearInterval(heartbeatInterval);
-      if (reconnectTimeout) clearTimeout(reconnectTimeout);
+      if (client) {
+        client.end();
+      }
     };
 
     pruneInterval = setInterval(() => {
@@ -1612,10 +1611,6 @@ function App() {
     return () => {
       cleanup();
       if (pruneInterval) clearInterval(pruneInterval);
-      if (socket) {
-        socket.onclose = null;
-        socket.close();
-      }
     };
   }, [sessionId]);
 
