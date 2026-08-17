@@ -1744,10 +1744,11 @@ function App() {
             <strong>NOIRWAVE</strong>
             <small>LOCAL AUDIO / VISUAL ENGINE</small>
           </div>
-          <div className="live-users-pill">
-            <span className="pulse-dot" />
-            <span>{liveUsers} ONLINE</span>
-          </div>
+        </div>
+
+        <div className="live-users-pill">
+          <span className="pulse-dot" />
+          <span>{liveUsers} ONLINE</span>
         </div>
 
         <div className="top-actions">

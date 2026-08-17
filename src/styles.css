@@ -1110,28 +1110,31 @@ input[type="range"]::-webkit-slider-thumb {
 }
 
 /* Live Online Users Presence Styling */
-.brand .live-users-pill {
+.topbar .live-users-pill {
   display: flex !important;
   align-items: center;
-  gap: 4px;
+  gap: 6px;
   background: rgba(92, 255, 157, 0.08);
-  border: 1px solid rgba(92, 255, 157, 0.15);
+  border: 1px solid rgba(92, 255, 157, 0.2);
   border-radius: 99px;
-  padding: 3px 6px;
-  margin-left: 8px;
+  padding: 4px 10px;
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
 }
 
-.brand .live-users-pill span:last-child {
-  font-size: 7px;
+.topbar .live-users-pill span:last-child {
+  font-size: 9px;
   color: #5cff9d;
   font-weight: 700;
-  letter-spacing: 0.05em;
+  letter-spacing: 0.06em;
   line-height: 1;
 }
 
 .pulse-dot {
-  width: 4px;
-  height: 4px;
+  width: 6px;
+  height: 6px;
   border-radius: 50%;
   background: #5cff9d;
   box-shadow: 0 0 6px #5cff9d;
