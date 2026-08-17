@@ -59,6 +59,68 @@ function languageLabel(path = "") {
   return "Library";
 }
 
+const DB_NAME = "NoirwaveDB";
+const STORE_NAME = "FolderStore";
+const KEY_NAME = "directoryHandle";
+
+function getStoredHandle() {
+  return new Promise((resolve) => {
+    if (typeof indexedDB === "undefined") {
+      resolve(null);
+      return;
+    }
+    const request = indexedDB.open(DB_NAME, 1);
+    request.onupgradeneeded = (e) => {
+      const db = e.target.result;
+      if (!db.objectStoreNames.contains(STORE_NAME)) {
+        db.createObjectStore(STORE_NAME);
+      }
+    };
+    request.onsuccess = (e) => {
+      const db = e.target.result;
+      try {
+        const transaction = db.transaction(STORE_NAME, "readonly");
+        const store = transaction.objectStore(STORE_NAME);
+        const getReq = store.get(KEY_NAME);
+        getReq.onsuccess = () => resolve(getReq.result || null);
+        getReq.onerror = () => resolve(null);
+      } catch {
+        resolve(null);
+      }
+    };
+    request.onerror = () => resolve(null);
+  });
+}
+
+function storeHandle(handle) {
+  return new Promise((resolve) => {
+    if (typeof indexedDB === "undefined") {
+      resolve(false);
+      return;
+    }
+    const request = indexedDB.open(DB_NAME, 1);
+    request.onupgradeneeded = (e) => {
+      const db = e.target.result;
+      if (!db.objectStoreNames.contains(STORE_NAME)) {
+        db.createObjectStore(STORE_NAME);
+      }
+    };
+    request.onsuccess = (e) => {
+      const db = e.target.result;
+      try {
+        const transaction = db.transaction(STORE_NAME, "readwrite");
+        const store = transaction.objectStore(STORE_NAME);
+        store.put(handle, KEY_NAME);
+        transaction.oncomplete = () => resolve(true);
+        transaction.onerror = () => resolve(false);
+      } catch {
+        resolve(false);
+      }
+    };
+    request.onerror = () => resolve(false);
+  });
+}
+
 async function fileFromHandle(handle) {
   return handle.getFile();
 }
@@ -269,27 +331,6 @@ function Visualizer({ analyser, type, sensitivity, smoothing, mirror, glow, part
 
       const baseline = height * 0.52;
       const intensity = Math.min(1.5, average * sensitivity + 0.15);
-
-      // Bass-Reactive Ambient Glow
-      const bassEnergy = data.length ? (data[0] + data[1] + data[2]) / 3 / 255 : 0;
-      const glowScale = Math.min(1.0, bassEnergy * sensitivity);
-      if (glowScale > 0.01) {
-        ctx.save();
-        const glowRad = Math.min(width, height) * (0.22 + glowScale * 0.28);
-        const radGrad = ctx.createRadialGradient(
-          width / 2, height * 0.52, 10,
-          width / 2, height * 0.52, glowRad
-        );
-        radGrad.addColorStop(0, `rgba(${r},${g},${b},${glowScale * 0.18})`);
-        radGrad.addColorStop(0.5, `rgba(${r},${g},${b},${glowScale * 0.04})`);
-        radGrad.addColorStop(1, "rgba(0,0,0,0)");
-        
-        ctx.fillStyle = radGrad;
-        ctx.beginPath();
-        ctx.arc(width / 2, height * 0.52, glowRad, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.restore();
-      }
 
       if (average > 0.001) {
         const musicMotion = average * sensitivity;
@@ -720,13 +761,14 @@ function Visualizer({ analyser, type, sensitivity, smoothing, mirror, glow, part
   );
 }
 
-function GlassButton({ children, onClick, active, title, className = "" }) {
+function GlassButton({ children, onClick, active, title, className = "", ...props }) {
   return (
     <button
       className={`glass-button ${active ? "is-active" : ""} ${className}`}
       onClick={onClick}
       title={title}
       type="button"
+      {...props}
     >
       {children}
     </button>
@@ -762,6 +804,7 @@ function App() {
   const [folderName, setFolderName] = useState("");
   const [error, setError] = useState("");
   const [userActive, setUserActive] = useState(true);
+  const [savedHandle, setSavedHandle] = useState(null);
 
   const currentSong = useMemo(
     () => songs.find((song) => song.id === currentId) || null,
@@ -885,12 +928,36 @@ function App() {
         });
         const files = await readDirectoryHandle(handle);
         await loadSongs(files, handle.name);
+        setSavedHandle(handle);
+        await storeHandle(handle);
         return;
       }
 
       document.getElementById("fallback-folder-input")?.click();
     } catch (err) {
       if (err?.name !== "AbortError") setError("The folder could not be opened.");
+    }
+  };
+
+  const restoreSavedFolder = async () => {
+    if (!savedHandle) return;
+    setError("");
+    setLoading(true);
+    try {
+      const opts = { mode: "read" };
+      if ((await savedHandle.queryPermission(opts)) !== "granted") {
+        if ((await savedHandle.requestPermission(opts)) !== "granted") {
+          setError("Permission denied to access the saved folder.");
+          setLoading(false);
+          return;
+        }
+      }
+      const files = await readDirectoryHandle(savedHandle);
+      await loadSongs(files, savedHandle.name);
+    } catch (err) {
+      setError("Could not restore the saved folder. Try selecting it again.");
+      setLoading(false);
+      console.error(err);
     }
   };
 
@@ -1053,6 +1120,14 @@ function App() {
   }, []);
 
   useEffect(() => {
+    getStoredHandle().then((handle) => {
+      if (handle) {
+        setSavedHandle(handle);
+      }
+    });
+  }, []);
+
+  useEffect(() => {
     const handleKeyDown = (e) => {
       if (document.activeElement && (
         document.activeElement.tagName === "INPUT" ||
@@ -1185,6 +1260,11 @@ function App() {
 
         <div className="top-actions">
           <span className="privacy-pill">● LOCAL ONLY</span>
+          {savedHandle && !songs.length && (
+            <GlassButton onClick={restoreSavedFolder} style={{ marginRight: "0.5rem" }}>
+              ↻ Restore {savedHandle.name}
+            </GlassButton>
+          )}
           <GlassButton onClick={pickFolder}>＋ Open music folder</GlassButton>
         </div>
       </header>
@@ -1217,11 +1297,25 @@ function App() {
           ) : error ? (
             <div className="error-card" style={{ pointerEvents: "auto", margin: "0 auto", maxWidth: "320px" }}>
               {error}
+              {savedHandle && (
+                <div style={{ marginTop: "1rem", pointerEvents: "auto" }}>
+                  <GlassButton onClick={restoreSavedFolder}>
+                    ↻ Try restoring: {savedHandle.name}
+                  </GlassButton>
+                </div>
+              )}
             </div>
           ) : (
             <>
               <span>{currentSong ? currentSong.name : "WAITING FOR AUDIO"}</span>
               <small>{currentSong ? currentSong.artist : "Open a folder to begin"}</small>
+              {!currentSong && savedHandle && (
+                <div style={{ marginTop: "1.5rem", pointerEvents: "auto" }}>
+                  <GlassButton onClick={restoreSavedFolder}>
+                    ↻ Restore folder: {savedHandle.name}
+                  </GlassButton>
+                </div>
+              )}
             </>
           )}
         </div>
