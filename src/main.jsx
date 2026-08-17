@@ -3,6 +3,17 @@ import { createRoot } from "react-dom/client";
 import { parseBlob, selectCover } from "music-metadata";
 import "./styles.css";
 
+import song_hindi_1 from "./assets/songs/Hindi/Zara Zara Bahekta Hai - JalRaj - RHTDM - Male Version - Latest Hindi Cover 2020.mp3?url";
+import song_janapada_1 from "./assets/songs/janapada/Kempana Gallada Pori Kannada Janapada Dj songs - Circuit Mix - Dj Sagar Bijapur.mp3?url";
+import song_janapada_2 from "./assets/songs/janapada/chendull chelavii 🔥 Kannada jenapad song New ✨.mp3?url";
+import song_janapada_3 from "./assets/songs/janapada/ಗಿಡ್ಡಿ ಬರ್ತಾಳ ನೋಡ ಹೈಸ್ಕೂಲ !! Giddi bartal noda highschool betta kannada janapada !!Baalu belagundi.mp4?url";
+import song_janapada_4 from "./assets/songs/janapada/ಪ್ರೀತಿಯ ಪಾರಿವಾಳ - Preethiya Parivala - Ramesh Kurubagatti - Folk Song -- Ashwini Recording Company.mp3?url";
+import song_kannada_1 from "./assets/songs/kannada/Gaalipata -- Minchagi Neenu -- Kannada HD Video Song -- Sonu Nigam -- Ganesh -- Yogaraj Bhat.mp3?url";
+import song_kannada_2 from "./assets/songs/kannada/Kantara - Singara Siriye 8K Video Song - Rishab Shetty - Ajaneesh Loknath - Hombale Films.mp3?url";
+import song_kannada_3 from "./assets/songs/kannada/Melkote Hudugi Lyrical Video - Prem-Dir - Scarlett Mellish Wilson - V.Harikrishna - Prem Adda.mp3?url";
+import song_kannada_4 from "./assets/songs/kannada/Neenire Saniha - Video Song  Kirik Party  Rakshit Shetty, Samyuktha Hegde  Rishab Shetty - Paramvah Music.mp3?url";
+import song_kannada_5 from "./assets/songs/kannada/Ninna Gungalli (8D Audio) - Adhvik.mp3?url";
+
 const AUDIO_EXTENSIONS = /\.(mp3|m4a|aac|flac|ogg|oga|opus|wav|webm|weba|wma)$/i;
 
 const DEFAULT_SETTINGS = {
@@ -775,6 +786,229 @@ function GlassButton({ children, onClick, active, title, className = "", ...prop
   );
 }
 
+const DEFAULT_SONGS = [
+  {
+    id: "default-1",
+    name: "Minchagi Neenu",
+    artist: "Sonu Nigam",
+    album: "Gaalipata",
+    albumArtist: "Sonu Nigam",
+    year: "2008",
+    genre: "Romantic",
+    track: "1",
+    disc: "1",
+    language: "kannada",
+    duration: 280,
+    bitrate: "320 kbps",
+    sampleRate: "44.1 kHz",
+    codec: "mp3",
+    channels: "2 ch",
+    lossless: false,
+    size: 11216685,
+    path: "kannada/Gaalipata -- Minchagi Neenu -- Kannada HD Video Song -- Sonu Nigam -- Ganesh -- Yogaraj Bhat.mp3",
+    isDefault: true,
+    url: song_kannada_1,
+  },
+  {
+    id: "default-2",
+    name: "Singara Siriye",
+    artist: "Vijay Prakash, Ananya Bhat",
+    album: "Kantara",
+    albumArtist: "Ajaneesh Loknath",
+    year: "2022",
+    genre: "Folk-Fusion",
+    track: "2",
+    disc: "1",
+    language: "kannada",
+    duration: 282,
+    bitrate: "320 kbps",
+    sampleRate: "44.1 kHz",
+    codec: "mp3",
+    channels: "2 ch",
+    lossless: false,
+    size: 12524205,
+    path: "kannada/Kantara - Singara Siriye 8K Video Song - Rishab Shetty - Ajaneesh Loknath - Hombale Films.mp3",
+    isDefault: true,
+    url: song_kannada_2,
+  },
+  {
+    id: "default-3",
+    name: "Melkote Hudugi",
+    artist: "V. Harikrishna",
+    album: "Prem Adda",
+    albumArtist: "V. Harikrishna",
+    year: "2012",
+    genre: "Dance",
+    track: "3",
+    disc: "1",
+    language: "kannada",
+    duration: 285,
+    bitrate: "320 kbps",
+    sampleRate: "44.1 kHz",
+    codec: "mp3",
+    channels: "2 ch",
+    lossless: false,
+    size: 11829165,
+    path: "kannada/Melkote Hudugi Lyrical Video - Prem-Dir - Scarlett Mellish Wilson - V.Harikrishna - Prem Adda.mp3",
+    isDefault: true,
+    url: song_kannada_3,
+  },
+  {
+    id: "default-4",
+    name: "Neenire Saniha",
+    artist: "Shreya Ghoshal",
+    album: "Kirik Party",
+    albumArtist: "Ajaneesh Loknath",
+    year: "2016",
+    genre: "Romantic",
+    track: "4",
+    disc: "1",
+    language: "kannada",
+    duration: 227,
+    bitrate: "320 kbps",
+    sampleRate: "44.1 kHz",
+    codec: "mp3",
+    channels: "2 ch",
+    lossless: false,
+    size: 8803373,
+    path: "kannada/Neenire Saniha - Video Song  Kirik Party  Rakshit Shetty, Samyuktha Hegde  Rishab Shetty - Paramvah Music.mp3",
+    isDefault: true,
+    url: song_kannada_4,
+  },
+  {
+    id: "default-5",
+    name: "Ninna Gungalli (8D)",
+    artist: "Adhvik",
+    album: "Single",
+    albumArtist: "Adhvik",
+    year: "2020",
+    genre: "Pop",
+    track: "5",
+    disc: "1",
+    language: "kannada",
+    duration: 195,
+    bitrate: "320 kbps",
+    sampleRate: "44.1 kHz",
+    codec: "mp3",
+    channels: "2 ch",
+    lossless: false,
+    size: 7632045,
+    path: "kannada/Ninna Gungalli (8D Audio) - Adhvik.mp3",
+    isDefault: true,
+    url: song_kannada_5,
+  },
+  {
+    id: "default-6",
+    name: "Zara Zara Bahekta Hai",
+    artist: "JalRaj",
+    album: "Cover",
+    albumArtist: "JalRaj",
+    year: "2020",
+    genre: "Acoustic",
+    track: "1",
+    disc: "1",
+    language: "Hindi",
+    duration: 210,
+    bitrate: "320 kbps",
+    sampleRate: "44.1 kHz",
+    codec: "mp3",
+    channels: "2 ch",
+    lossless: false,
+    size: 8261805,
+    path: "Hindi/Zara Zara Bahekta Hai - JalRaj - RHTDM - Male Version - Latest Hindi Cover 2020.mp3",
+    isDefault: true,
+    url: song_hindi_1,
+  },
+  {
+    id: "default-7",
+    name: "Kempana Gallada Pori",
+    artist: "Dj Sagar Bijapur",
+    album: "Janapada DJ",
+    albumArtist: "Dj Sagar Bijapur",
+    year: "2021",
+    genre: "Janapada",
+    track: "1",
+    disc: "1",
+    language: "janapada",
+    duration: 292,
+    bitrate: "320 kbps",
+    sampleRate: "44.1 kHz",
+    codec: "mp3",
+    channels: "2 ch",
+    lossless: false,
+    size: 11715885,
+    path: "janapada/Kempana Gallada Pori Kannada Janapada Dj songs - Circuit Mix - Dj Sagar Bijapur.mp3",
+    isDefault: true,
+    url: song_janapada_1,
+  },
+  {
+    id: "default-8",
+    name: "Chendulla Cheluve",
+    artist: "Unknown",
+    album: "Janapada Song New",
+    albumArtist: "Unknown",
+    year: "2022",
+    genre: "Janapada",
+    track: "2",
+    disc: "1",
+    language: "janapada",
+    duration: 432,
+    bitrate: "320 kbps",
+    sampleRate: "44.1 kHz",
+    codec: "mp3",
+    channels: "2 ch",
+    lossless: false,
+    size: 17283885,
+    path: "janapada/chendull chelavii 🔥 Kannada jenapad song New ✨.mp3",
+    isDefault: true,
+    url: song_janapada_2,
+  },
+  {
+    id: "default-9",
+    name: "Giddi Bartal Noda Highschool",
+    artist: "Baalu Belagundi",
+    album: "Janapada Folk",
+    albumArtist: "Baalu Belagundi",
+    year: "2020",
+    genre: "Janapada",
+    track: "3",
+    disc: "1",
+    language: "janapada",
+    duration: 390,
+    bitrate: "—",
+    sampleRate: "—",
+    codec: "mp4",
+    channels: "2 ch",
+    lossless: false,
+    size: 37658606,
+    path: "janapada/ಗಿಡ್ಡಿ ಬರ್ತಾಳ ನೋಡ ಹೈಸ್ಕೂಲ !! Giddi bartal noda highschool betta kannada janapada !!Baalu belagundi.mp4",
+    isDefault: true,
+    url: song_janapada_3,
+  },
+  {
+    id: "default-10",
+    name: "Preethiya Parivala",
+    artist: "Ramesh Kurubagatti",
+    album: "Folk Song",
+    albumArtist: "Ramesh Kurubagatti",
+    year: "2019",
+    genre: "Janapada",
+    track: "4",
+    disc: "1",
+    language: "janapada",
+    duration: 268,
+    bitrate: "320 kbps",
+    sampleRate: "44.1 kHz",
+    codec: "mp3",
+    channels: "2 ch",
+    lossless: false,
+    size: 10754925,
+    path: "janapada/ಪ್ರೀತಿಯ ಪಾರಿವಾಳ - Preethiya Parivala - Ramesh Kurubagatti - Folk Song -- Ashwini Recording Company.mp3",
+    isDefault: true,
+    url: song_janapada_4,
+  },
+];
+
 function App() {
   const audioRef = useRef(null);
   const analyserRef = useRef(null);
@@ -788,11 +1022,11 @@ function App() {
   const objectUrlRef = useRef(null);
   const coverUrlsRef = useRef([]);
 
-  const [songs, setSongs] = useState([]);
-  const [currentId, setCurrentId] = useState(null);
+  const [songs, setSongs] = useState(DEFAULT_SONGS);
+  const [currentId, setCurrentId] = useState(DEFAULT_SONGS[0]?.id || null);
   const [isPlaying, setIsPlaying] = useState(false);
   const [progress, setProgress] = useState(0);
-  const [duration, setDuration] = useState(0);
+  const [duration, setDuration] = useState(DEFAULT_SONGS[0]?.duration || 0);
   const [volume, setVolume] = useState(0.9);
   const [search, setSearch] = useState("");
   const [activeGroup, setActiveGroup] = useState("All songs");
@@ -801,7 +1035,7 @@ function App() {
   const [settings, setSettings] = useState(DEFAULT_SETTINGS);
   const [loading, setLoading] = useState(false);
   const [scanProgress, setScanProgress] = useState(0);
-  const [folderName, setFolderName] = useState("");
+  const [folderName, setFolderName] = useState("Demo Playlist");
   const [error, setError] = useState("");
   const [userActive, setUserActive] = useState(true);
   const [savedHandle, setSavedHandle] = useState(null);
@@ -939,6 +1173,19 @@ function App() {
     }
   };
 
+  const loadDefaultSongs = () => {
+    setSongs(DEFAULT_SONGS);
+    setFolderName("Demo Playlist");
+    setActiveGroup("All songs");
+    setCurrentId(DEFAULT_SONGS[0]?.id || null);
+    setIsPlaying(false);
+    if (audioRef.current) {
+      audioRef.current.pause();
+      audioRef.current.src = "";
+      setProgress(0);
+    }
+  };
+
   const restoreSavedFolder = async () => {
     if (!savedHandle) return;
     setError("");
@@ -998,8 +1245,12 @@ function App() {
       objectUrlRef.current = null;
     }
 
-    objectUrlRef.current = URL.createObjectURL(song.file);
-    audioRef.current.src = objectUrlRef.current;
+    if (song.isDefault) {
+      audioRef.current.src = song.url;
+    } else {
+      objectUrlRef.current = URL.createObjectURL(song.file);
+      audioRef.current.src = objectUrlRef.current;
+    }
     audioRef.current.volume = volume;
     setCurrentId(song.id);
     setProgress(0);
@@ -1025,6 +1276,11 @@ function App() {
   const togglePlay = async () => {
     if (!currentSong) {
       if (songs[0]) await playSong(songs[0]);
+      return;
+    }
+
+    if (!audioRef.current.src) {
+      await playSong(currentSong);
       return;
     }
 
@@ -1260,9 +1516,14 @@ function App() {
 
         <div className="top-actions">
           <span className="privacy-pill">● LOCAL ONLY</span>
-          {savedHandle && !songs.length && (
+          {savedHandle && (songs.length === 0 || songs[0]?.isDefault) && (
             <GlassButton onClick={restoreSavedFolder} style={{ marginRight: "0.5rem" }}>
               ↻ Restore {savedHandle.name}
+            </GlassButton>
+          )}
+          {!songs[0]?.isDefault && (
+            <GlassButton onClick={loadDefaultSongs} style={{ marginRight: "0.5rem" }}>
+              ♫ Demo Playlist
             </GlassButton>
           )}
           <GlassButton onClick={pickFolder}>＋ Open music folder</GlassButton>
