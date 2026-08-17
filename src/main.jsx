@@ -16,6 +16,11 @@ import song_kannada_5 from "./assets/songs/kannada/Ninna Gungalli (8D Audio) - A
 
 const AUDIO_EXTENSIONS = /\.(mp3|m4a|aac|flac|ogg|oga|opus|wav|webm|weba|wma)$/i;
 
+const isMobileDevice = () => {
+  if (typeof navigator === "undefined") return false;
+  return /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent);
+};
+
 const DEFAULT_SETTINGS = {
   visualizer: "bars",
   sensitivity: 1.15,
@@ -30,6 +35,7 @@ const DEFAULT_SETTINGS = {
   eqTreble: 0,
   colorMode: "solid",
   retroFx: false,
+  backgroundPlay: isMobileDevice(),
 };
 
 const ACCENTS = {
@@ -197,7 +203,7 @@ async function enrichFile(file, index) {
   };
 }
 
-function Visualizer({ analyser, type, sensitivity, smoothing, mirror, glow, particleMode, accent, colorMode }) {
+function Visualizer({ analyser, type, sensitivity, smoothing, mirror, glow, particleMode, accent, colorMode, isPlaying }) {
   const canvasRef = useRef(null);
   const rafRef = useRef(0);
   const particlesRef = useRef([]);
@@ -311,15 +317,38 @@ function Visualizer({ analyser, type, sensitivity, smoothing, mirror, glow, part
 
     const draw = () => {
       if (disposed) return;
+      if (document.hidden) {
+        rafRef.current = requestAnimationFrame(draw);
+        return;
+      }
 
       const width = canvas.clientWidth;
       const height = canvas.clientHeight;
       ctx.clearRect(0, 0, width, height);
 
-      let data = new Uint8Array(128);
+      let data;
       if (analyser) {
         data = new Uint8Array(analyser.frequencyBinCount);
         analyser.getByteFrequencyData(data);
+      } else {
+        const dataSize = 128;
+        data = new Uint8Array(dataSize);
+        if (isPlaying) {
+          const time = performance.now() * 0.0035;
+          for (let i = 0; i < dataSize; i++) {
+            const freqRatio = i / dataSize;
+            let val = 0;
+            const beat = Math.pow(Math.sin(time * 2.5), 4) * 0.6 + 0.4;
+            if (freqRatio < 0.15) {
+              val = (Math.sin(time * 6 + i * 0.4) * 0.35 + 0.65) * beat * 210;
+            } else if (freqRatio < 0.6) {
+              val = (Math.cos(time * 4.5 + i * 0.25) * 0.4 + 0.6) * (1.1 - freqRatio) * 150 * (0.85 + beat * 0.15);
+            } else {
+              val = (Math.sin(time * 9 + i * 0.7) * 0.3 + 0.4 + Math.random() * 0.3) * (1.0 - freqRatio) * 90;
+            }
+            data[i] = Math.max(0, Math.min(255, val));
+          }
+        }
       }
 
       const average = data.length
@@ -754,7 +783,7 @@ function Visualizer({ analyser, type, sensitivity, smoothing, mirror, glow, part
       cancelAnimationFrame(rafRef.current);
       window.removeEventListener("resize", resize);
     };
-  }, [analyser, type, sensitivity, smoothing, mirror, glow, particleMode, accent, colorMode]);
+  }, [analyser, type, sensitivity, smoothing, mirror, glow, particleMode, accent, colorMode, isPlaying]);
 
   return (
     <canvas
@@ -1069,6 +1098,7 @@ function App() {
 
   const initAudioGraph = async () => {
     if (!audioRef.current) return;
+    if (settings.backgroundPlay) return;
     if (audioContextRef.current) return;
 
     const AudioCtx = window.AudioContext || window.webkitAudioContext;
@@ -1214,6 +1244,24 @@ function App() {
     event.target.value = "";
   };
 
+  const updateMediaSessionPosition = () => {
+    if ("mediaSession" in navigator && "setPositionState" in navigator.mediaSession && audioRef.current) {
+      try {
+        const durationVal = audioRef.current.duration || currentSong?.duration || 0;
+        const currentVal = audioRef.current.currentTime || 0;
+        if (Number.isFinite(durationVal) && Number.isFinite(currentVal) && durationVal > 0) {
+          navigator.mediaSession.setPositionState({
+            duration: Math.max(0, durationVal),
+            playbackRate: audioRef.current.playbackRate || 1,
+            position: Math.max(0, Math.min(currentVal, durationVal)),
+          });
+        }
+      } catch (e) {
+        console.warn("Failed to set position state:", e);
+      }
+    }
+  };
+
   const fadeOut = (duration = 0.25) => {
     if (!gainNodeRef.current || !audioContextRef.current) return Promise.resolve();
     const gainNode = gainNodeRef.current;
@@ -1346,6 +1394,111 @@ function App() {
     if (audioRef.current) audioRef.current.volume = volume;
   }, [volume]);
 
+  // Configure iOS AudioSession if available
+  useEffect(() => {
+    if (typeof window !== "undefined" && window.navigator && window.navigator.audioSession) {
+      try {
+        window.navigator.audioSession.type = "playback";
+      } catch (err) {
+        console.warn("Failed to set audio session type:", err);
+      }
+    }
+  }, []);
+
+  // Media Session Metadata updates
+  useEffect(() => {
+    if (!currentSong) return;
+
+    if ("mediaSession" in navigator) {
+      navigator.mediaSession.playbackState = isPlaying ? "playing" : "paused";
+
+      const artworkUrl = currentSong.artwork || "";
+      navigator.mediaSession.metadata = new MediaMetadata({
+        title: currentSong.name || "Unknown Title",
+        artist: currentSong.artist || "Unknown Artist",
+        album: currentSong.album || "Unknown Album",
+        artwork: artworkUrl
+          ? [
+              {
+                src: artworkUrl,
+                sizes: "512x512",
+                type: "image/jpeg",
+              },
+            ]
+          : [],
+      });
+
+      updateMediaSessionPosition();
+    }
+  }, [currentSong, isPlaying]);
+
+  // Media Session Action Handlers
+  useEffect(() => {
+    if (!("mediaSession" in navigator)) return;
+
+    navigator.mediaSession.setActionHandler("play", () => {
+      if (audioRef.current && audioRef.current.paused) {
+        togglePlay();
+      }
+    });
+
+    navigator.mediaSession.setActionHandler("pause", () => {
+      if (audioRef.current && !audioRef.current.paused) {
+        togglePlay();
+      }
+    });
+
+    navigator.mediaSession.setActionHandler("previoustrack", () => {
+      previousSong();
+    });
+
+    navigator.mediaSession.setActionHandler("nexttrack", () => {
+      nextSong();
+    });
+
+    navigator.mediaSession.setActionHandler("seekto", (details) => {
+      if (!audioRef.current) return;
+      if (details.fastSeek && "fastSeek" in audioRef.current) {
+        audioRef.current.fastSeek(details.seekTime);
+      } else {
+        audioRef.current.currentTime = details.seekTime;
+      }
+      setProgress(audioRef.current.currentTime);
+      updateMediaSessionPosition();
+    });
+
+    navigator.mediaSession.setActionHandler("seekbackward", (details) => {
+      if (!audioRef.current) return;
+      const offset = details.seekOffset || 5;
+      audioRef.current.currentTime = Math.max(0, audioRef.current.currentTime - offset);
+      setProgress(audioRef.current.currentTime);
+      updateMediaSessionPosition();
+    });
+
+    navigator.mediaSession.setActionHandler("seekforward", (details) => {
+      if (!audioRef.current) return;
+      const offset = details.seekOffset || 5;
+      audioRef.current.currentTime = Math.min(
+        audioRef.current.duration || 0,
+        audioRef.current.currentTime + offset
+      );
+      setProgress(audioRef.current.currentTime);
+      updateMediaSessionPosition();
+    });
+
+    return () => {
+      if ("mediaSession" in navigator) {
+        navigator.mediaSession.setActionHandler("play", null);
+        navigator.mediaSession.setActionHandler("pause", null);
+        navigator.mediaSession.setActionHandler("previoustrack", null);
+        navigator.mediaSession.setActionHandler("nexttrack", null);
+        navigator.mediaSession.setActionHandler("seekto", null);
+        navigator.mediaSession.setActionHandler("seekbackward", null);
+        navigator.mediaSession.setActionHandler("seekforward", null);
+      }
+    };
+  }, [songs, currentId]);
+
   useEffect(() => {
     if (analyserRef.current) analyserRef.current.smoothingTimeConstant = settings.smoothing;
   }, [settings.smoothing]);
@@ -1463,6 +1616,7 @@ function App() {
     const next = Number(event.target.value);
     audioRef.current.currentTime = next;
     setProgress(next);
+    updateMediaSessionPosition();
   };
 
   const updateSetting = (key, value) => {
@@ -1488,7 +1642,7 @@ function App() {
       className={`app-shell ${shouldHideUi ? "ui-hidden" : ""}`}
       style={{ "--accent": ACCENTS[settings.accent] || ACCENTS.violet }}
     >
-      <audio ref={audioRef} preload="metadata" />
+      <audio key={settings.backgroundPlay ? "direct" : "visualized"} ref={audioRef} preload="metadata" />
 
       <input
         id="fallback-folder-input"
@@ -1542,6 +1696,7 @@ function App() {
           particleMode={settings.particleMode}
           accent={settings.accent}
           colorMode={settings.colorMode}
+          isPlaying={isPlaying}
         />
         {settings.retroFx && <div className="crt-overlay" />}
         <div className="stage-label">
@@ -1890,6 +2045,18 @@ function App() {
               onChange={(e) => updateSetting("eqTreble", Number(e.target.value))}
             />
           </label>
+        </div>
+
+        <div className="toggle-row-complex" style={{ marginTop: "17px" }}>
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+            <span style={{ fontSize: "10px", color: "rgba(255,255,255,.48)", textTransform: "uppercase", letterSpacing: "0.05em", fontWeight: 600 }}>Background play fix</span>
+            <button className={settings.backgroundPlay ? "toggle on" : "toggle"} onClick={() => updateSetting("backgroundPlay", !settings.backgroundPlay)}>
+              <i />
+            </button>
+          </div>
+          <small style={{ display: "block", fontSize: "9px", color: "rgba(255,255,255,0.3)", marginTop: "4px", lineHeight: "1.3" }}>
+            Bypasses the real-time visualizer to keep music playing in the background or when the screen is locked on iOS & Android devices.
+          </small>
         </div>
 
         <div className="toggle-row">
